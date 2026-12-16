@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#702653">
+<link rel="manifest" href="manifest.json">
+<title>New Cassata Ice Cream</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff7f1;font-family:Arial;color:#332333}
+header{background:#702653;color:white;padding:20px;text-align:center}
+nav{display:flex;background:#fff;position:sticky;top:0;z-index:2}
+nav button{flex:1;border:0;padding:14px 5px;background:#fff;color:#702653;font-weight:bold}
+nav button.active{background:#702653;color:white}
+main{padding:14px}.panel{display:none}.panel.active{display:block}
+.card{background:white;padding:16px;margin:12px 0;border-radius:13px;box-shadow:0 2px 8px #ddd}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{cursor:pointer}.action{background:#702653;color:white;border:0;border-radius:8px;padding:11px;margin:4px}
+.danger{background:#c62828;color:white;border:0;border-radius:8px;padding:11px}
+.green{background:#18864b;color:white;border:0;border-radius:8px;padding:11px}
+.product{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.product-info{flex:1}.price{font-weight:bold;color:#702653}.small{color:#777;font-size:13px}
+.stat{font-size:25px;font-weight:bold;color:#702653}
+</style>
+</head>
+<body>
+<header><h2>🍦 New Cassata Ice Cream</h2><p>Business Management Panel</p></header>
+<nav>
+<button class="active" onclick="showTab('admin',this)">Admin</button>
+<button onclick="showTab('shop',this)">Shop</button>
+<button onclick="showTab('accounts',this)">हिसाब</button>
+</nav>
+<main>
+<section id="admin" class="panel active">
+<h2>⚙️ Admin Dashboard</h2>
+<div class="card"><h3>कुल प्रोडक्ट</h3><div class="stat" id="count">0</div></div>
+<div class="card">
+<h3>नया आइटम जोड़ें</h3>
+<input id="newName" placeholder="आइटम का नाम">
+<input id="newPrice" type="number" min="1" placeholder="कीमत ₹">
+<input id="newStock" type="number" min="0" placeholder="स्टॉक की मात्रा">
+<button class="green" onclick="addProduct()">+ आइटम जोड़ें</button>
+</div>
+<h3>📦 आपके प्रोडक्ट</h3><div id="adminProducts"></div>
+<div class="card"><h2>📦 Order Management</h2><div id="adminOrders">अभी कोई ऑर्डर उपलब्ध नहीं है।</div></div>
+<div class="card"><h2>📊 Business Dashboard</h2><div id="dashboardStats">लोड हो रहा है...</div></div>
+<div class="card"><h3>🏪 Dealer Panel</h3><a href="dealer.html">Dealer ऑर्डर पेज खोलें</a></div>
+</section>
+<section id="shop" class="panel">
+<h2>🍨 ग्राहक शॉप</h2><p>हमारे उपलब्ध आइसक्रीम आइटम</p><div id="shopProducts"></div>
+<div class="card">
+<h3>🛒 ऑर्डर करें</h3>
+<input id="customer" placeholder="ग्राहक का नाम">
+<input id="mobile" type="tel" placeholder="10 अंकों का मोबाइल नंबर">
+<select id="choice"></select>
+<input id="quantity" type="number" min="1" value="1">
+<input id="address" placeholder="डिलीवरी का पता">
+<button class="green" onclick="placeOrder()">WhatsApp ऑर्डर भेजें</button>
+</div>
+</section>
+<section id="accounts" class="panel">
+<h2>💰 बिजनेस हिसाब</h2>
+<div class="card"><h3>कुल दर्ज बिक्री</h3><div class="stat" id="salesTotal">₹0</div></div>
+<div class="card"><h3>कुल दर्ज खर्च</h3><div class="stat" id="expenseTotal">₹0</div></div>
+<div class="card"><h3>अनुमानित बचत</h3><div class="stat" id="profitTotal">₹0</div><p class="small">बिक्री में से दर्ज खर्च घटाकर। यह शुद्ध लाभ की पुष्टि नहीं है।</p></div>
+<div class="card"><h3>नई बिक्री दर्ज करें</h3><input id="saleAmount" type="number" min="1" placeholder="बिक्री ₹"><button class="green" onclick="addSale()">बिक्री सेव करें</button></div>
+<div class="card"><h3>नया खर्च दर्ज करें</h3><input id="expenseAmount" type="number" min="1" placeholder="खर्च ₹"><input id="expenseNote" placeholder="खर्च का कारण"><button class="action" onclick="addExpense()">खर्च सेव करें</button><div id="expenseList"></div></div>
+</section>
+</main>
+<script>
+const initialProducts=[
+{name:"मावा मलाई",price:59,stock:0},{name:"सादा पिस्ता",price:59,stock:0},
+{name:"मैंगो",price:59,stock:0},{name:"रासबेरी",price:59,stock:0},
+{name:"स्पेशल कसाटा",price:59,stock:0},{name:"स्पेशल मिक्स",price:65,stock:0},
+{name:"केसर पिस्ता",price:69,stock:0},{name:"मावा कुल्फी",price:29,stock:0}];
+function load(key,fallback){try{let d=localStorage.getItem(key);return d?JSON.parse(d):fallback}catch(e){return fallback}}
+let products=load("nc_products",initialProducts),sales=load("nc_sales",[]),expenses=load("nc_expenses",[]);
+function saveAll(){localStorage.setItem("nc_products",JSON.stringify(products));localStorage.setItem("nc_sales",JSON.stringify(sales));localStorage.setItem("nc_expenses",JSON.stringify(expenses))}
+function showTab(id,btn){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");btn.classList.add("active")}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+document.getElementById("count").textContent=products.length;
+document.getElementById("adminProducts").innerHTML=products.map((p,i)=>`<div class="card product"><div class="product-info"><strong>${escapeHTML(p.name)}</strong><div class="price">₹${p.price}</div><div class="small">स्टॉक: ${p.stock}</div></div><div><button class="action" onclick="editProduct(${i})">बदलें</button><button class="danger" onclick="deleteProduct(${i})">हटाएँ</button></div></div>`).join("");
+document.getElementById("shopProducts").innerHTML=products.map(p=>`<div class="card"><strong>${escapeHTML(p.name)}</strong><p class="price">₹${p.price}</p><p class="small">उपलब्ध स्टॉक: ${p.stock}</p></div>`).join("");
+document.getElementById("choice").innerHTML=products.map((p,i)=>`<option value="${i}">${escapeHTML(p.name)} - ₹${p.price}</option>`).join("");
+let st=sales.reduce((a,b)=>a+b,0),ex=expenses.reduce((a,b)=>a+Number(b.amount||0),0);
+document.getElementById("salesTotal").textContent="₹"+st;document.getElementById("expenseTotal").textContent="₹"+ex;document.getElementById("profitTotal").textContent="₹"+(st-ex);
+showExpenses();updateDashboard();showAdminOrders();
+}
+function addProduct(){let name=document.getElementById("newName").value.trim(),price=Number(document.getElementById("newPrice").value),stock=Number(document.getElementById("newStock").value);if(!name||price<=0||!Number.isFinite(price)||!Number.isInteger(stock)||stock<0){alert("नाम, सही कीमत और स्टॉक भरें।");return}products.push({name,price,stock});saveAll();render();document.getElementById("newName").value="";document.getElementById("newPrice").value="";document.getElementById("newStock").value="";alert("नया आइटम जुड़ गया!")}
+function editProduct(i){let p=products[i],price=prompt("नई कीमत लिखें:",p.price);if(price===null)return;let stock=prompt("नई स्टॉक मात्रा लिखें:",p.stock);if(stock===null)return;price=Number(price);stock=Number(stock);if(price<=0||!Number.isFinite(price)||!Number.isInteger(stock)||stock<0){alert("सही कीमत और स्टॉक डालें।");return}p.price=price;p.stock=stock;saveAll();render()}
+function deleteProduct(i){if(confirm(products[i].name+" हटाना चाहते हैं?")){products.splice(i,1);saveAll();render()}}
+function addSale(){let a=Number(document.getElementById("saleAmount").value);if(a<=0||!Number.isFinite(a)){alert("सही बिक्री राशि डालें।");return}sales.push(a);saveAll();document.getElementById("saleAmount").value="";render();alert("बिक्री सेव हो गई।")}
+function addExpense(){let amount=Number(document.getElementById("expenseAmount").value),note=document.getElementById("expenseNote").value.trim();if(amount<=0||!Number.isFinite(amount)){alert("सही खर्च राशि डालें।");return}expenses.push({amount,note,date:new Date().toLocaleDateString("hi-IN")});saveAll();document.getElementById("expenseAmount").value="";document.getElementById("expenseNote").value="";render();alert("खर्च सेव हो गया।")}
+function showExpenses(){let el=document.getElementById("expenseList");if(!el)return;el.innerHTML=expenses.map(e=>`<p>${escapeHTML(e.note||"खर्च")} - ₹${Number(e.amount)} (${escapeHTML(e.date||"")})</p>`).join("")||"अभी कोई खर्च नहीं है"}
+function placeOrder(){
+let name=document.getElementById("customer").value.trim(),phone=document.getElementById("mobile").value.trim(),address=document.getElementById("address").value.trim(),qty=Number(document.getElementById("quantity").value),i=Number(document.getElementById("choice").value);
+if(!name||!/^[0-9]{10}$/.test(phone)||!address||!Number.isInteger(qty)||qty<1||!products[i]){alert("कृपया सही ग्राहक जानकारी भरें।");return}
+let p=products[i];if(qty>p.stock){alert("इतना स्टॉक उपलब्ध नहीं है।");return}
+let total=p.price*qty,orders=load("nc_orders",[]);
+orders.push({name,phone,address,items:[{name:p.name,price:p.price,quantity:qty}],total,status:"New",type:"Customer",date:new Date().toLocaleString("hi-IN")});
+localStorage.setItem("nc_orders",JSON.stringify(orders));p.stock-=qty;saveAll();render();
+let msg="New Cassata Ice Cream Order\nनाम: "+name+"\nमोबाइल: "+phone+"\nआइटम: "+p.name+"\nमात्रा: "+qty+"\nकुल: ₹"+total+"\nपता: "+address;
+location.href="https://wa.me/919309993056?text="+encodeURIComponent(msg);
+}
+function showAdminOrders(){let orders=load("nc_orders",[]),box=document.getElementById("adminOrders");if(!box)return;if(!orders.length){box.textContent="अभी कोई ऑर्डर उपलब्ध नहीं है।";return}box.innerHTML="";orders.forEach((o,i)=>{let d=document.createElement("div");d.className="card";let p=document.createElement("p");p.textContent=`${o.type||"Customer"}: ${o.name} | मोबाइल: ${o.phone} | कुल: ₹${o.total} | स्थिति: ${o.status}`;let c=document.createElement("button");c.className="green";c.textContent="Confirm";c.onclick=()=>updateOrder(i,"Confirmed");let x=document.createElement("button");x.className="danger";x.textContent="Cancel";x.onclick=()=>updateOrder(i,"Cancelled");d.append(p,c,x);box.append(d)})}
+function updateOrder(i,status){let orders=load("nc_orders",[]);if(!orders[i])return;orders[i].status=status;localStorage.setItem("nc_orders",JSON.stringify(orders));showAdminOrders();updateDashboard()}
+function updateDashboard(){let orders=load("nc_orders",[]),ex=load("nc_expenses",[]),prods=load("nc_products",[]),valid=orders.filter(o=>o.status!=="Cancelled"),total=valid.reduce((s,o)=>s+Number(o.total||0),0),customer=valid.filter(o=>o.type!=="Dealer").reduce((s,o)=>s+Number(o.total||0),0),dealer=valid.filter(o=>o.type==="Dealer").reduce((s,o)=>s+Number(o.total||0),0),expense=ex.reduce((s,e)=>s+Number(e.amount||0),0),stock=prods.reduce((s,p)=>s+Number(p.stock||0),0);document.getElementById("dashboardStats").innerHTML=`कुल बिक्री: ₹${total}<br><br>Customer बिक्री: ₹${customer}<br><br>Dealer बिक्री: ₹${dealer}<br><br>कुल ऑर्डर: ${orders.length}<br><br>कुल खर्च: ₹${expense}<br><br>अनुमानित बचत: ₹${total-expense}<br><br>कुल स्टॉक: ${stock}`}
+render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}))}
+</script>
+</body></html>

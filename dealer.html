@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#702653"><link rel="manifest" href="manifest.json"><title>New Cassata Dealer Order</title>
+<style>body{font-family:Arial;background:#fff7f1;color:#332333;margin:0}header{background:#702653;color:white;text-align:center;padding:18px}.card{background:white;margin:14px;padding:16px;border-radius:12px}input{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;font-size:16px}button{background:#18864b;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px}</style></head>
+<body><header><h2>🍦 New Cassata Ice Cream</h2><p>Dealer Order</p></header>
+<div class="card"><h3>डीलर की जानकारी</h3><input id="dealerName" placeholder="डीलर का नाम"><input id="dealerPhone" placeholder="10 अंकों का मोबाइल नंबर" type="tel"><input id="dealerAddress" placeholder="पता"><h3>मात्रा (पीस)</h3><div id="items"></div><button onclick="sendOrder()">WhatsApp पर ऑर्डर भेजें</button><p><a href="index.html">मुख्य ऐप पर वापस जाएँ</a></p></div>
+<script>
+const defaults=[["मावा मलाई",59],["सादा पिस्ता",59],["मैंगो",59],["रासबेरी",59],["स्पेशल कसाटा",59],["स्पेशल मिक्स",65],["केसर पिस्ता",69],["मावा कुल्फी",29]];
+function getProducts(){try{return JSON.parse(localStorage.getItem("nc_products"))||defaults.map(x=>({name:x[0],price:x[1],stock:0}))}catch(e){return defaults.map(x=>({name:x[0],price:x[1],stock:0}))}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let products=getProducts();
+document.getElementById("items").innerHTML=products.map((p,i)=>`<label>${esc(p.name)} — ₹${p.price}</label><input type="number" min="0" value="0" id="q${i}" placeholder="मात्रा">`).join("");
+function sendOrder(){let name=document.getElementById("dealerName").value.trim(),phone=document.getElementById("dealerPhone").value.trim(),address=document.getElementById("dealerAddress").value.trim();if(!name||!/^[0-9]{10}$/.test(phone)||!address){alert("नाम, सही मोबाइल और पता भरें");return}
+let items=[],total=0;products.forEach((p,i)=>{let q=Number(document.getElementById("q"+i).value||0);if(Number.isInteger(q)&&q>0){items.push({name:p.name,price:Number(p.price),quantity:q});total+=Number(p.price)*q}});
+if(!items.length){alert("कम से कम एक आइटम की मात्रा डालें");return}
+let orders=[];try{orders=JSON.parse(localStorage.getItem("nc_orders")||"[]")}catch(e){}
+orders.push({name,phone,address,items,total,status:"New",type:"Dealer",date:new Date().toLocaleString("hi-IN")});localStorage.setItem("nc_orders",JSON.stringify(orders));
+let msg="New Cassata Dealer Order\nडीलर: "+name+"\nमोबाइल: "+phone+"\n"+items.map(x=>x.name+" x "+x.quantity+" = ₹"+x.price*x.quantity).join("\n")+"\nकुल: ₹"+total+"\nपता: "+address;
+location.href="https://wa.me/919309993056?text="+encodeURIComponent(msg)}
+if("serviceWorker" in navigator){navigator.serviceWorker.register("service-worker.js").catch(()=>{})}
+</script></body></html>
