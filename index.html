@@ -1,126 +1,350 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-<link rel="manifest" href="manifest.json">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#702653">
-<link rel="manifest" href="manifest.json">
 <title>New Cassata Ice Cream</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff7f1;font-family:Arial;color:#332333}
-header{background:#702653;color:white;padding:20px;text-align:center}
-nav{display:flex;background:#fff;position:sticky;top:0;z-index:2}
-nav button{flex:1;border:0;padding:14px 5px;background:#fff;color:#702653;font-weight:bold}
-nav button.active{background:#702653;color:white}
-main{padding:14px}.panel{display:none}.panel.active{display:block}
-.card{background:white;padding:16px;margin:12px 0;border-radius:13px;box-shadow:0 2px 8px #ddd}
-input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
-button{cursor:pointer}.action{background:#702653;color:white;border:0;border-radius:8px;padding:11px;margin:4px}
-.danger{background:#c62828;color:white;border:0;border-radius:8px;padding:11px}
-.green{background:#18864b;color:white;border:0;border-radius:8px;padding:11px}
-.product{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.product-info{flex:1}.price{font-weight:bold;color:#702653}.small{color:#777;font-size:13px}
-.stat{font-size:25px;font-weight:bold;color:#702653}
+body{font-family:Arial;background:#fff5f8;margin:0;color:#29212a}
+header{background:#c2185b;color:white;padding:18px;text-align:center}
+main{max-width:650px;margin:auto;padding:15px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 9px #ddd}
+input,button,select{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:7px;font-size:16px}
+button{background:#c2185b;color:white;border:0;font-weight:bold}
+.secondary{background:#555}
+.product{border-bottom:1px solid #ddd;padding:10px 0}
+.hidden{display:none}
+small{color:#555}
 </style>
 </head>
 <body>
-<header><h2>🍦 New Cassata Ice Cream</h2><p>Business Management Panel</p></header>
-<nav>
-<button class="active" onclick="showTab('admin',this)">Admin</button>
-<button onclick="showTab('shop',this)">Shop</button>
-<button onclick="showTab('accounts',this)">हिसाब</button>
-</nav>
+<header>
+<h2>🍦 New Cassata Ice Cream</h2>
+<p>Fresh & Delicious Ice Cream</p>
+</header>
+
 <main>
-<section id="admin" class="panel active">
-<h2>⚙️ Admin Dashboard</h2>
-<div class="card"><h3>कुल प्रोडक्ट</h3><div class="stat" id="count">0</div></div>
-<div class="card">
-<h3>नया आइटम जोड़ें</h3>
-<input id="newName" placeholder="आइटम का नाम">
-<input id="newPrice" type="number" min="1" placeholder="कीमत ₹">
-<input id="newStock" type="number" min="0" placeholder="स्टॉक की मात्रा">
-<button class="green" onclick="addProduct()">+ आइटम जोड़ें</button>
-</div>
-<h3>📦 आपके प्रोडक्ट</h3><div id="adminProducts"></div>
-<div class="card"><h2>📦 Order Management</h2><div id="adminOrders">अभी कोई ऑर्डर उपलब्ध नहीं है।</div></div>
-<div class="card"><h2>📊 Business Dashboard</h2><div id="dashboardStats">लोड हो रहा है...</div></div>
-<div class="card"><h3>🏪 Dealer Panel</h3><a href="dealer.html">Dealer ऑर्डर पेज खोलें</a></div>
+<section id="authBox" class="card">
+<h3>Customer / Admin Login</h3>
+<input id="name" placeholder="आपका नाम (Signup के लिए)">
+<input id="phone" placeholder="मोबाइल नंबर">
+<input id="address" placeholder="पूरा पता">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">नया अकाउंट बनाएं</button>
+<button class="secondary" onclick="login()">Login करें</button>
+<button class="secondary" onclick="resetPassword()">Password भूल गए?</button>
+<p id="authMsg"></p>
 </section>
-<section id="shop" class="panel">
-<h2>🍨 ग्राहक शॉप</h2><p>हमारे उपलब्ध आइसक्रीम आइटम</p><div id="shopProducts"></div>
+
+<section id="appBox" class="hidden">
 <div class="card">
-<h3>🛒 ऑर्डर करें</h3>
-<input id="customer" placeholder="ग्राहक का नाम">
-<input id="mobile" type="tel" placeholder="10 अंकों का मोबाइल नंबर">
-<select id="choice"></select>
-<input id="quantity" type="number" min="1" value="1">
-<input id="address" placeholder="डिलीवरी का पता">
-<button class="green" onclick="placeOrder()">WhatsApp ऑर्डर भेजें</button>
+<h3 id="welcome"></h3>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+
+<section id="shop" class="card">
+<h3>🛍️ Ice Cream Shop</h3>
+<div id="products">Loading...</div>
+<h3>आपका ऑर्डर</h3>
+<div id="cart"></div>
+<button onclick="placeOrder()">ऑर्डर भेजें</button>
+</section>
+
+<section class="card">
+<h3>📦 मेरे ऑर्डर</h3>
+<div id="myOrders"></div>
+</section>
+
+<section id="admin" class="hidden">
+<div class="card">
+<h3>👑 Admin Panel</h3>
+<h4>सभी ग्राहक</h4>
+<div id="customers"></div>
+</div>
+<div class="card">
+<h3>सभी ऑर्डर</h3>
+<div id="allOrders"></div>
+</div>
+<div class="card">
+<h3>नया प्रोडक्ट जोड़ें</h3>
+<input id="newProduct" placeholder="प्रोडक्ट का नाम">
+<input id="newPrice" type="number" placeholder="कीमत">
+<input id="newStock" type="number" placeholder="स्टॉक">
+<button onclick="addProduct()">प्रोडक्ट जोड़ें</button>
 </div>
 </section>
-<section id="accounts" class="panel">
-<h2>💰 बिजनेस हिसाब</h2>
-<div class="card"><h3>कुल दर्ज बिक्री</h3><div class="stat" id="salesTotal">₹0</div></div>
-<div class="card"><h3>कुल दर्ज खर्च</h3><div class="stat" id="expenseTotal">₹0</div></div>
-<div class="card"><h3>अनुमानित बचत</h3><div class="stat" id="profitTotal">₹0</div><p class="small">बिक्री में से दर्ज खर्च घटाकर। यह शुद्ध लाभ की पुष्टि नहीं है।</p></div>
-<div class="card"><h3>नई बिक्री दर्ज करें</h3><input id="saleAmount" type="number" min="1" placeholder="बिक्री ₹"><button class="green" onclick="addSale()">बिक्री सेव करें</button></div>
-<div class="card"><h3>नया खर्च दर्ज करें</h3><input id="expenseAmount" type="number" min="1" placeholder="खर्च ₹"><input id="expenseNote" placeholder="खर्च का कारण"><button class="action" onclick="addExpense()">खर्च सेव करें</button><div id="expenseList"></div></div>
 </section>
 </main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <script>
+const firebaseConfig = {
+ apiKey: "AIzaSyDe4aOJnYbAcBQ14dpu7X8snMyTnjs6YQ",
+ authDomain: "new-cassata-ice-cream.firebaseapp.com",
+ projectId: "new-cassata-ice-cream",
+ storageBucket: "new-cassata-ice-cream.firebasestorage.app",
+ messagingSenderId: "259142811917",
+ appId: "1:259142811917:web:ec2d8d181a01a8969b7044",
+ measurementId: "G-3JN5X42FD9"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+const ADMIN_EMAIL="shivamkumar73003@gmail.com";
+
 const initialProducts=[
-{name:"मावा मलाई",price:59,stock:0},{name:"सादा पिस्ता",price:59,stock:0},
-{name:"मैंगो",price:59,stock:0},{name:"रासबेरी",price:59,stock:0},
-{name:"स्पेशल कसाटा",price:59,stock:0},{name:"स्पेशल मिक्स",price:65,stock:0},
-{name:"केसर पिस्ता",price:69,stock:0},{name:"मावा कुल्फी",price:29,stock:0}];
-function load(key,fallback){try{let d=localStorage.getItem(key);return d?JSON.parse(d):fallback}catch(e){return fallback}}
-let products=load("nc_products",initialProducts),sales=load("nc_sales",[]),expenses=load("nc_expenses",[]);
-function saveAll(){localStorage.setItem("nc_products",JSON.stringify(products));localStorage.setItem("nc_sales",JSON.stringify(sales));localStorage.setItem("nc_expenses",JSON.stringify(expenses))}
-function showTab(id,btn){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");btn.classList.add("active")}
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function render(){
-document.getElementById("count").textContent=products.length;
-document.getElementById("adminProducts").innerHTML=products.map((p,i)=>`<div class="card product"><div class="product-info"><strong>${escapeHTML(p.name)}</strong><div class="price">₹${p.price}</div><div class="small">स्टॉक: ${p.stock}</div></div><div><button class="action" onclick="editProduct(${i})">बदलें</button><button class="danger" onclick="deleteProduct(${i})">हटाएँ</button></div></div>`).join("");
-document.getElementById("shopProducts").innerHTML=products.map(p=>`<div class="card"><strong>${escapeHTML(p.name)}</strong><p class="price">₹${p.price}</p><p class="small">उपलब्ध स्टॉक: ${p.stock}</p></div>`).join("");
-document.getElementById("choice").innerHTML=products.map((p,i)=>`<option value="${i}">${escapeHTML(p.name)} - ₹${p.price}</option>`).join("");
-let st=sales.reduce((a,b)=>a+b,0),ex=expenses.reduce((a,b)=>a+Number(b.amount||0),0);
-document.getElementById("salesTotal").textContent="₹"+st;document.getElementById("expenseTotal").textContent="₹"+ex;document.getElementById("profitTotal").textContent="₹"+(st-ex);
-showExpenses();updateDashboard();showAdminOrders();
+ ["मावा मलाई",59],
+ ["सादा पिस्ता",59],
+ ["मैंगो",59],
+ ["रासबेरी",59],
+ ["स्पेशल कसाटा",59],
+ ["स्पेशल मिक्स",65],
+ ["केसर पिस्ता",69],
+ ["मावा कुल्फी",29]
+];
+
+let currentUser=null;
+let isAdmin=false;
+let productList=[];
+let selected={};
+
+function msg(t){
+ document.getElementById("authMsg").innerText=t;
 }
-function addProduct(){let name=document.getElementById("newName").value.trim(),price=Number(document.getElementById("newPrice").value),stock=Number(document.getElementById("newStock").value);if(!name||price<=0||!Number.isFinite(price)||!Number.isInteger(stock)||stock<0){alert("नाम, सही कीमत और स्टॉक भरें।");return}products.push({name,price,stock});saveAll();render();document.getElementById("newName").value="";document.getElementById("newPrice").value="";document.getElementById("newStock").value="";alert("नया आइटम जुड़ गया!")}
-function editProduct(i){let p=products[i],price=prompt("नई कीमत लिखें:",p.price);if(price===null)return;let stock=prompt("नई स्टॉक मात्रा लिखें:",p.stock);if(stock===null)return;price=Number(price);stock=Number(stock);if(price<=0||!Number.isFinite(price)||!Number.isInteger(stock)||stock<0){alert("सही कीमत और स्टॉक डालें।");return}p.price=price;p.stock=stock;saveAll();render()}
-function deleteProduct(i){if(confirm(products[i].name+" हटाना चाहते हैं?")){products.splice(i,1);saveAll();render()}}
-function addSale(){let a=Number(document.getElementById("saleAmount").value);if(a<=0||!Number.isFinite(a)){alert("सही बिक्री राशि डालें।");return}sales.push(a);saveAll();document.getElementById("saleAmount").value="";render();alert("बिक्री सेव हो गई।")}
-function addExpense(){let amount=Number(document.getElementById("expenseAmount").value),note=document.getElementById("expenseNote").value.trim();if(amount<=0||!Number.isFinite(amount)){alert("सही खर्च राशि डालें।");return}expenses.push({amount,note,date:new Date().toLocaleDateString("hi-IN")});saveAll();document.getElementById("expenseAmount").value="";document.getElementById("expenseNote").value="";render();alert("खर्च सेव हो गया।")}
-function showExpenses(){let el=document.getElementById("expenseList");if(!el)return;el.innerHTML=expenses.map(e=>`<p>${escapeHTML(e.note||"खर्च")} - ₹${Number(e.amount)} (${escapeHTML(e.date||"")})</p>`).join("")||"अभी कोई खर्च नहीं है"}
-function placeOrder(){
-let name=document.getElementById("customer").value.trim(),phone=document.getElementById("mobile").value.trim(),address=document.getElementById("address").value.trim(),qty=Number(document.getElementById("quantity").value),i=Number(document.getElementById("choice").value);
-if(!name||!/^[0-9]{10}$/.test(phone)||!address||!Number.isInteger(qty)||qty<1||!products[i]){alert("कृपया सही ग्राहक जानकारी भरें।");return}
-let p=products[i];if(qty>p.stock){alert("इतना स्टॉक उपलब्ध नहीं है।");return}
-let total=p.price*qty,orders=load("nc_orders",[]);
-orders.push({name,phone,address,items:[{name:p.name,price:p.price,quantity:qty}],total,status:"New",type:"Customer",date:new Date().toLocaleString("hi-IN")});
-localStorage.setItem("nc_orders",JSON.stringify(orders));p.stock-=qty;saveAll();render();
-let msg="New Cassata Ice Cream Order\nनाम: "+name+"\nमोबाइल: "+phone+"\nआइटम: "+p.name+"\nमात्रा: "+qty+"\nकुल: ₹"+total+"\nपता: "+address;
-location.href="https://wa.me/919309993056?text="+encodeURIComponent(msg);
-}
-function showAdminOrders(){let orders=load("nc_orders",[]),box=document.getElementById("adminOrders");if(!box)return;if(!orders.length){box.textContent="अभी कोई ऑर्डर उपलब्ध नहीं है।";return}box.innerHTML="";orders.forEach((o,i)=>{let d=document.createElement("div");d.className="card";let p=document.createElement("p");p.textContent=`${o.type||"Customer"}: ${o.name} | मोबाइल: ${o.phone} | कुल: ₹${o.total} | स्थिति: ${o.status}`;let c=document.createElement("button");c.className="green";c.textContent="Confirm";c.onclick=()=>updateOrder(i,"Confirmed");let x=document.createElement("button");x.className="danger";x.textContent="Cancel";x.onclick=()=>updateOrder(i,"Cancelled");d.append(p,c,x);box.append(d)})}
-function updateOrder(i,status){let orders=load("nc_orders",[]);if(!orders[i])return;orders[i].status=status;localStorage.setItem("nc_orders",JSON.stringify(orders));showAdminOrders();updateDashboard()}
-function updateDashboard(){let orders=load("nc_orders",[]),ex=load("nc_expenses",[]),prods=load("nc_products",[]),valid=orders.filter(o=>o.status!=="Cancelled"),total=valid.reduce((s,o)=>s+Number(o.total||0),0),customer=valid.filter(o=>o.type!=="Dealer").reduce((s,o)=>s+Number(o.total||0),0),dealer=valid.filter(o=>o.type==="Dealer").reduce((s,o)=>s+Number(o.total||0),0),expense=ex.reduce((s,e)=>s+Number(e.amount||0),0),stock=prods.reduce((s,p)=>s+Number(p.stock||0),0);document.getElementById("dashboardStats").innerHTML=`कुल बिक्री: ₹${total}<br><br>Customer बिक्री: ₹${customer}<br><br>Dealer बिक्री: ₹${dealer}<br><br>कुल ऑर्डर: ${orders.length}<br><br>कुल खर्च: ₹${expense}<br><br>अनुमानित बचत: ₹${total-expense}<br><br>कुल स्टॉक: ${stock}`}
-render();
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}))}
-</script>
-  <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function() {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then(function(registration) {
-        console.log("App ready:", registration.scope);
-      })
-      .catch(function(error) {
-        console.log("App error:", error);
-      });
+
+async function signup(){
+ const name=document.getElementById("name").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const address=document.getElementById("address").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!name||!phone||!address||!email||password.length<6){
+  msg("सभी जानकारी भरें। Password कम से कम 6 अक्षर का हो।");
+  return;
+ }
+ try{
+  const result=await auth.createUserWithEmailAndPassword(email,password);
+  await db.collection("customers").doc(result.user.uid).set({
+   name,phone,address,email,createdAt:firebase.firestore.FieldValue.serverTimestamp()
   });
+  await result.user.sendEmailVerification();
+  msg("ईमेल पर verification link भेजा है। उसे खोलकर verify करें, फिर Login करें।");
+  await auth.signOut();
+ }catch(e){msg(e.message);}
+}
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ try{
+  await auth.signInWithEmailAndPassword(email,password);
+ }catch(e){msg(e.message);}
+}
+
+async function resetPassword(){
+ const email=document.getElementById("email").value.trim();
+ if(!email){msg("पहले Email लिखें।");return;}
+ try{
+  await auth.sendPasswordResetEmail(email);
+  msg("Password reset link आपके Email पर भेज दिया गया है।");
+ }catch(e){msg(e.message);}
+}
+
+async function logout(){await auth.signOut();}
+
+auth.onAuthStateChanged(async user=>{
+ currentUser=user;
+ if(!user){
+  document.getElementById("authBox").classList.remove("hidden");
+  document.getElementById("appBox").classList.add("hidden");
+  return;
+ }
+ if(!user.emailVerified){
+  msg("पहले अपने Email में verification link खोलें।");
+  await auth.signOut();
+  return;
+ }
+ isAdmin=user.email===ADMIN_EMAIL;
+ document.getElementById("authBox").classList.add("hidden");
+ document.getElementById("appBox").classList.remove("hidden");
+ document.getElementById("admin").classList.toggle("hidden",!isAdmin);
+ document.getElementById("welcome").innerText=isAdmin?"Welcome Admin":"Welcome "+user.email;
+ await loadProducts();
+ await loadMyOrders();
+ if(isAdmin){
+  await seedProducts();
+  await loadProducts();
+  await loadAdmin();
+ }
+});
+
+async function seedProducts(){
+ const snap=await db.collection("products").limit(1).get();
+ if(snap.empty){
+  for(const p of initialProducts){
+   await db.collection("products").add({
+    name:p[0],price:p[1],stock:0
+   });
+  }
+ }
+}
+
+async function loadProducts(){
+ try{
+  const snap=await db.collection("products").get();
+  productList=[];
+  snap.forEach(d=>productList.push({id:d.id,...d.data()}));
+  const box=document.getElementById("products");
+  box.innerHTML="";
+  productList.forEach(p=>{
+   box.innerHTML+=`
+   <div class="product">
+    <b>${escapeHTML(p.name)}</b> - ₹${Number(p.price)}
+    <small> | स्टॉक: ${Number(p.stock||0)}</small>
+    <input type="number" min="1" value="1" id="qty_${p.id}">
+    <button onclick="addCart('${p.id}')">कार्ट में डालें</button>
+   </div>`;
+  });
+ }catch(e){
+  document.getElementById("products").innerText=e.message;
+ }
+}
+
+function escapeHTML(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function addCart(id){
+ const p=productList.find(x=>x.id===id);
+ const qty=Number(document.getElementById("qty_"+id).value);
+ if(!p||!Number.isInteger(qty)||qty<1){alert("सही मात्रा डालें");return;}
+ selected[id]=(selected[id]||0)+qty;
+ showCart();
+}
+
+function showCart(){
+ let html="",total=0;
+ for(const id in selected){
+  const p=productList.find(x=>x.id===id);
+  if(!p)continue;
+  const amount=Number(p.price)*selected[id];
+  total+=amount;
+  html+=`<p>${escapeHTML(p.name)} × ${selected[id]} = ₹${amount}</p>`;
+ }
+ document.getElementById("cart").innerHTML=html+
+ `<b>कुल: ₹${total}</b>`;
+}
+
+async function placeOrder(){
+ if(!currentUser)return;
+ const items=[];
+ let total=0;
+ for(const id in selected){
+  const p=productList.find(x=>x.id===id);
+  const qty=selected[id];
+  if(!p||qty<1)continue;
+  if(Number(p.stock||0)<qty){
+   alert(p.name+" का स्टॉक उपलब्ध नहीं है। Admin से स्टॉक अपडेट करवाएं।");
+   return;
+  }
+  items.push({productId:id,name:p.name,price:Number(p.price),qty});
+  total+=Number(p.price)*qty;
+ }
+ if(!items.length){alert("पहले प्रोडक्ट चुनें");return;}
+ try{
+  await db.collection("orders").add({
+   userId:currentUser.uid,
+   email:currentUser.email,
+   items,total,
+   status:"New",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  selected={};
+  showCart();
+  alert("आपका ऑर्डर सफलतापूर्वक भेज दिया गया!");
+  await loadMyOrders();
+  if(isAdmin)await loadAdmin();
+ }catch(e){alert("ऑर्डर नहीं हुआ: "+e.message);}
+}
+
+async function loadMyOrders(){
+ try{
+  const snap=await db.collection("orders")
+   .where("userId","==",currentUser.uid).get();
+  let html="";
+  snap.forEach(d=>{
+   const o=d.data();
+   html+=`<div class="product">ऑर्डर: ${d.id}<br>
+   कुल: ₹${Number(o.total)}<br>स्थिति: ${escapeHTML(o.status)}</div>`;
+  });
+  document.getElementById("myOrders").innerHTML=html||"अभी कोई ऑर्डर नहीं है।";
+ }catch(e){
+  document.getElementById("myOrders").innerText=e.message;
+ }
+}
+
+async function loadAdmin(){
+ try{
+  const [orders,customers]=await Promise.all([
+   db.collection("orders").get(),
+   db.collection("customers").get()
+  ]);
+  let oh="",ch="";
+  orders.forEach(d=>{
+   const o=d.data();
+   oh+=`<div class="product">
+   <b>Order:</b> ${d.id}<br>
+   ग्राहक: ${escapeHTML(o.email)}<br>
+   कुल: ₹${Number(o.total)}<br>
+   स्थिति: ${escapeHTML(o.status)}
+   <button onclick="changeStatus('${d.id}','Processing')">Processing</button>
+   <button onclick="changeStatus('${d.id}','Delivered')">Delivered</button>
+   </div>`;
+  });
+  customers.forEach(d=>{
+   const c=d.data();
+   ch+=`<div class="product">${escapeHTML(c.name)}<br>
+   मोबाइल: ${escapeHTML(c.phone)}<br>
+   पता: ${escapeHTML(c.address)}<br>
+   Email: ${escapeHTML(c.email)}</div>`;
+  });
+  document.getElementById("allOrders").innerHTML=oh||"अभी ऑर्डर नहीं हैं";
+  document.getElementById("customers").innerHTML=ch||"अभी ग्राहक नहीं हैं";
+ }catch(e){alert("Admin data: "+e.message);}
+}
+
+async function changeStatus(id,status){
+ try{
+  await db.collection("orders").doc(id).update({status});
+  await loadAdmin();
+ }catch(e){alert(e.message);}
+}
+
+async function addProduct(){
+ const name=document.getElementById("newProduct").value.trim();
+ const price=Number(document.getElementById("newPrice").value);
+ const stock=Number(document.getElementById("newStock").value);
+ if(!name||price<=0||stock<0){alert("सही जानकारी भरें");return;}
+ try{
+  await db.collection("products").add({name,price,stock});
+  document.getElementById("newProduct").value="";
+  document.getElementById("newPrice").value="";
+  document.getElementById("newStock").value="";
+  await loadProducts();
+  alert("प्रोडक्ट जोड़ दिया गया");
+ }catch(e){alert(e.message);}
 }
 </script>
-</body></html>
+</body>
+</html>
+
