@@ -110,4 +110,17 @@ function updateDashboard(){let orders=load("nc_orders",[]),ex=load("nc_expenses"
 render();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}))}
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(function(registration) {
+        console.log("App ready:", registration.scope);
+      })
+      .catch(function(error) {
+        console.log("App error:", error);
+      });
+  });
+}
+</script>
 </body></html>
