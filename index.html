@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c2185b">
 <title>New Cassata Ice Cream</title>
 <style>
 body{font-family:Arial;background:#fff5f8;margin:0;color:#29212a}
@@ -19,12 +20,14 @@ small{color:#555}
 </style>
 </head>
 <body>
+
 <header>
 <h2>🍦 New Cassata Ice Cream</h2>
 <p>Fresh & Delicious Ice Cream</p>
 </header>
 
 <main>
+
 <section id="authBox" class="card">
 <h3>Customer / Admin Login</h3>
 <input id="name" placeholder="आपका नाम (Signup के लिए)">
@@ -32,13 +35,18 @@ small{color:#555}
 <input id="address" placeholder="पूरा पता">
 <input id="email" type="email" placeholder="Email">
 <input id="password" type="password" placeholder="Password">
+
 <button onclick="signup()">नया अकाउंट बनाएं</button>
 <button class="secondary" onclick="login()">Login करें</button>
+<button class="secondary" onclick="resendVerification()">Verification Email दोबारा भेजें</button>
+<button class="secondary" onclick="checkVerification()">मैंने Email Verify कर लिया</button>
 <button class="secondary" onclick="resetPassword()">Password भूल गए?</button>
+
 <p id="authMsg"></p>
 </section>
 
 <section id="appBox" class="hidden">
+
 <div class="card">
 <h3 id="welcome"></h3>
 <button class="secondary" onclick="logout()">Logout</button>
@@ -58,15 +66,18 @@ small{color:#555}
 </section>
 
 <section id="admin" class="hidden">
+
 <div class="card">
 <h3>👑 Admin Panel</h3>
 <h4>सभी ग्राहक</h4>
 <div id="customers"></div>
 </div>
+
 <div class="card">
 <h3>सभी ऑर्डर</h3>
 <div id="allOrders"></div>
 </div>
+
 <div class="card">
 <h3>नया प्रोडक्ट जोड़ें</h3>
 <input id="newProduct" placeholder="प्रोडक्ट का नाम">
@@ -74,6 +85,7 @@ small{color:#555}
 <input id="newStock" type="number" placeholder="स्टॉक">
 <button onclick="addProduct()">प्रोडक्ट जोड़ें</button>
 </div>
+
 </section>
 </section>
 </main>
@@ -94,12 +106,13 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth();
-const db=firebase.firestore();
 
-const ADMIN_EMAIL="shivamkumar73003@gmail.com";
+const auth = firebase.auth();
+const db = firebase.firestore();
 
-const initialProducts=[
+const ADMIN_EMAIL = "shivamkumar73003@gmail.com";
+
+const initialProducts = [
  ["मावा मलाई",59],
  ["सादा पिस्ता",59],
  ["मैंगो",59],
@@ -110,199 +123,475 @@ const initialProducts=[
  ["मावा कुल्फी",29]
 ];
 
-let currentUser=null;
-let isAdmin=false;
-let productList=[];
-let selected={};
+let currentUser = null;
+let isAdmin = false;
+let productList = [];
+let selected = {};
+let openingUid = null;
 
 function msg(t){
- document.getElementById("authMsg").innerText=t;
+ document.getElementById("authMsg").innerText = t;
 }
 
-async function signup(){
- const name=document.getElementById("name").value.trim();
- const phone=document.getElementById("phone").value.trim();
- const address=document.getElementById("address").value.trim();
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+function getPendingProfile(){
+ try{
+  return JSON.parse(localStorage.getItem("nc_pending_profile") || "null");
+ }catch(e){
+  return null;
+ }
+}
 
- if(!name||!phone||!address||!email||password.length<6){
+// नया अकाउंट बनाना
+async function signup(){
+
+ const name = document.getElementById("name").value.trim();
+ const phone = document.getElementById("phone").value.trim();
+ const address = document.getElementById("address").value.trim();
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!name || !phone || !address || !email || password.length < 6){
   msg("सभी जानकारी भरें। Password कम से कम 6 अक्षर का हो।");
   return;
  }
+
+ if(!/^[0-9]{10}$/.test(phone)){
+  msg("सही 10 अंकों का मोबाइल नंबर भरें।");
+  return;
+ }
+
  try{
-  const result=await auth.createUserWithEmailAndPassword(email,password);
-  await db.collection("customers").doc(result.user.uid).set({
-   name,phone,address,email,createdAt:firebase.firestore.FieldValue.serverTimestamp()
-  });
+
+  const result = await auth.createUserWithEmailAndPassword(email,password);
+
+  const profile = {name,phone,address,email};
+
+  // ग्राहक की जानकारी अस्थायी रूप से सेव
+  localStorage.setItem("nc_pending_profile",JSON.stringify(profile));
+
+  // पहले Verification Email भेजें
   await result.user.sendEmailVerification();
-  msg("ईमेल पर verification link भेजा है। उसे खोलकर verify करें, फिर Login करें।");
-  await auth.signOut();
- }catch(e){msg(e.message);}
+
+  msg("अकाउंट बन गया है। Gmail खोलकर Verification Link पर क्लिक करें।");
+
+  // Firestore में ग्राहक की जानकारी सेव करने की कोशिश
+  try{
+   await db.collection("customers").doc(result.user.uid).set({
+    ...profile,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+   },{merge:true});
+
+   msg("Verification Email भेज दिया गया है और ग्राहक की जानकारी सेव हो गई है। Gmail चेक करें।");
+
+  }catch(dbError){
+   msg("Verification Email भेज दिया गया है। ग्राहक की जानकारी सेव नहीं हुई: " + dbError.message);
+  }
+
+ }catch(e){
+  msg("Signup Error: " + e.message);
+ }
 }
 
+// Login
 async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!email || !password){
+  msg("Email और Password भरें।");
+  return;
+ }
+
  try{
-  await auth.signInWithEmailAndPassword(email,password);
- }catch(e){msg(e.message);}
+  const result = await auth.signInWithEmailAndPassword(email,password);
+
+  if(!result.user.emailVerified){
+   await result.user.sendEmailVerification();
+   msg("आपका Email Verify नहीं है। Verification Link दोबारा भेज दिया गया है। Gmail चेक करें।");
+  }
+
+ }catch(e){
+  msg("Login Error: " + e.message);
+ }
 }
 
+// Verification Email दोबारा भेजना
+async function resendVerification(){
+
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ try{
+
+  let user = auth.currentUser;
+
+  if(!user){
+
+   if(!email || !password){
+    msg("अपना Gmail और Password भरें।");
+    return;
+   }
+
+   const result = await auth.signInWithEmailAndPassword(email,password);
+   user = result.user;
+  }
+
+  await user.reload();
+  user = auth.currentUser;
+
+  if(user.emailVerified){
+   msg("आपका Email पहले से Verify है। Login करें।");
+   return;
+  }
+
+  await user.sendEmailVerification();
+
+  msg("Verification Link दोबारा भेज दिया गया है। Gmail और Spam Folder चेक करें।");
+
+ }catch(e){
+  msg("Email Error: " + e.message);
+ }
+}
+
+// Email Verify होने की जाँच
+async function checkVerification(){
+
+ try{
+
+  let user = auth.currentUser;
+
+  if(!user){
+   msg("पहले Gmail और Password से Login करें।");
+   return;
+  }
+
+  await user.reload();
+  user = auth.currentUser;
+
+  if(user.emailVerified){
+   msg("Email Verify हो गया। ऐप खोला जा रहा है।");
+   await enterApp(user);
+  }else{
+   msg("अभी Email Verify नहीं हुआ है। Gmail में Verification Link खोलें।");
+  }
+
+ }catch(e){
+  msg("Verification Error: " + e.message);
+ }
+}
+
+// Password Reset
 async function resetPassword(){
- const email=document.getElementById("email").value.trim();
- if(!email){msg("पहले Email लिखें।");return;}
+
+ const email = document.getElementById("email").value.trim();
+
+ if(!email){
+  msg("पहले Email लिखें।");
+  return;
+ }
+
  try{
   await auth.sendPasswordResetEmail(email);
-  msg("Password reset link आपके Email पर भेज दिया गया है।");
- }catch(e){msg(e.message);}
+  msg("Password Reset Link आपके Gmail पर भेज दिया गया है।");
+ }catch(e){
+  msg(e.message);
+ }
 }
 
-async function logout(){await auth.signOut();}
+// Logout
+async function logout(){
+ openingUid = null;
+ await auth.signOut();
+}
 
+// Login के बाद ऐप खोलना
+async function enterApp(user){
+
+ if(!user || !user.emailVerified) return;
+
+ if(openingUid === user.uid) return;
+ openingUid = user.uid;
+
+ currentUser = user;
+ isAdmin = user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+ document.getElementById("authBox").classList.add("hidden");
+ document.getElementById("appBox").classList.remove("hidden");
+ document.getElementById("admin").classList.toggle("hidden",!isAdmin);
+
+ document.getElementById("welcome").innerText =
+  isAdmin ? "Welcome Admin" : "Welcome " + user.email;
+
+ try{
+
+  // Signup के समय सेव प्रोफाइल को Firestore में फिर से सेव करें
+  const profile = getPendingProfile();
+
+  if(profile && profile.email.toLowerCase() === user.email.toLowerCase()){
+   await db.collection("customers").doc(user.uid).set({
+    ...profile,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+   },{merge:true});
+
+   localStorage.removeItem("nc_pending_profile");
+  }
+
+  await loadProducts();
+  await loadMyOrders();
+
+  if(isAdmin){
+   await seedProducts();
+   await loadProducts();
+   await loadAdmin();
+  }
+
+ }catch(e){
+  alert("डेटा लोड करने में समस्या: " + e.message);
+ }
+
+}
+
+// Firebase Login Status
 auth.onAuthStateChanged(async user=>{
- currentUser=user;
+
+ currentUser = user;
+
  if(!user){
+  openingUid = null;
   document.getElementById("authBox").classList.remove("hidden");
   document.getElementById("appBox").classList.add("hidden");
   return;
  }
+
  if(!user.emailVerified){
-  msg("पहले अपने Email में verification link खोलें।");
-  await auth.signOut();
+  document.getElementById("authBox").classList.remove("hidden");
+  document.getElementById("appBox").classList.add("hidden");
+  msg("आपका अकाउंट बन गया है। Gmail में Verification Link खोलें, फिर 'मैंने Email Verify कर लिया' दबाएँ।");
   return;
  }
- isAdmin=user.email===ADMIN_EMAIL;
- document.getElementById("authBox").classList.add("hidden");
- document.getElementById("appBox").classList.remove("hidden");
- document.getElementById("admin").classList.toggle("hidden",!isAdmin);
- document.getElementById("welcome").innerText=isAdmin?"Welcome Admin":"Welcome "+user.email;
- await loadProducts();
- await loadMyOrders();
- if(isAdmin){
-  await seedProducts();
-  await loadProducts();
-  await loadAdmin();
- }
+
+ await enterApp(user);
+
 });
 
+// Products पहले से खाली हों तो जोड़ना
 async function seedProducts(){
- const snap=await db.collection("products").limit(1).get();
+
+ const snap = await db.collection("products").limit(1).get();
+
  if(snap.empty){
+
   for(const p of initialProducts){
+
    await db.collection("products").add({
-    name:p[0],price:p[1],stock:0
+    name:p[0],
+    price:p[1],
+    stock:0
    });
+
   }
  }
 }
 
+// Products दिखाना
 async function loadProducts(){
+
  try{
-  const snap=await db.collection("products").get();
-  productList=[];
-  snap.forEach(d=>productList.push({id:d.id,...d.data()}));
-  const box=document.getElementById("products");
-  box.innerHTML="";
+
+  const snap = await db.collection("products").get();
+
+  productList = [];
+
+  snap.forEach(d=>{
+   productList.push({id:d.id,...d.data()});
+  });
+
+  const box = document.getElementById("products");
+  box.innerHTML = "";
+
   productList.forEach(p=>{
-   box.innerHTML+=`
+
+   box.innerHTML += `
    <div class="product">
     <b>${escapeHTML(p.name)}</b> - ₹${Number(p.price)}
     <small> | स्टॉक: ${Number(p.stock||0)}</small>
     <input type="number" min="1" value="1" id="qty_${p.id}">
     <button onclick="addCart('${p.id}')">कार्ट में डालें</button>
    </div>`;
+
   });
+
+  if(!productList.length){
+   box.innerText = "अभी कोई प्रोडक्ट नहीं है।";
+  }
+
  }catch(e){
-  document.getElementById("products").innerText=e.message;
+  document.getElementById("products").innerText = e.message;
  }
 }
 
+// HTML सुरक्षा
 function escapeHTML(s){
+
  return String(s??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  }[c]));
+
 }
 
+// Cart में डालना
 function addCart(id){
- const p=productList.find(x=>x.id===id);
- const qty=Number(document.getElementById("qty_"+id).value);
- if(!p||!Number.isInteger(qty)||qty<1){alert("सही मात्रा डालें");return;}
- selected[id]=(selected[id]||0)+qty;
+
+ const p = productList.find(x=>x.id===id);
+ const qty = Number(document.getElementById("qty_"+id).value);
+
+ if(!p || !Number.isInteger(qty) || qty<1){
+  alert("सही मात्रा डालें");
+  return;
+ }
+
+ selected[id] = (selected[id]||0)+qty;
  showCart();
 }
 
+// Cart दिखाना
 function showCart(){
- let html="",total=0;
+
+ let html = "";
+ let total = 0;
+
  for(const id in selected){
-  const p=productList.find(x=>x.id===id);
-  if(!p)continue;
-  const amount=Number(p.price)*selected[id];
-  total+=amount;
-  html+=`<p>${escapeHTML(p.name)} × ${selected[id]} = ₹${amount}</p>`;
+
+  const p = productList.find(x=>x.id===id);
+  if(!p) continue;
+
+  const amount = Number(p.price)*selected[id];
+  total += amount;
+
+  html += `<p>${escapeHTML(p.name)} × ${selected[id]} = ₹${amount}</p>`;
  }
- document.getElementById("cart").innerHTML=html+
- `<b>कुल: ₹${total}</b>`;
+
+ document.getElementById("cart").innerHTML =
+  html + `<b>कुल: ₹${total}</b>`;
+
 }
 
+// Order भेजना
 async function placeOrder(){
- if(!currentUser)return;
- const items=[];
- let total=0;
+
+ if(!currentUser || !currentUser.emailVerified){
+  alert("पहले Email Verify करें।");
+  return;
+ }
+
+ const items = [];
+ let total = 0;
+
  for(const id in selected){
-  const p=productList.find(x=>x.id===id);
-  const qty=selected[id];
-  if(!p||qty<1)continue;
+
+  const p = productList.find(x=>x.id===id);
+  const qty = selected[id];
+
+  if(!p || qty<1) continue;
+
   if(Number(p.stock||0)<qty){
    alert(p.name+" का स्टॉक उपलब्ध नहीं है। Admin से स्टॉक अपडेट करवाएं।");
    return;
   }
-  items.push({productId:id,name:p.name,price:Number(p.price),qty});
-  total+=Number(p.price)*qty;
+
+  items.push({
+   productId:id,
+   name:p.name,
+   price:Number(p.price),
+   qty
+  });
+
+  total += Number(p.price)*qty;
  }
- if(!items.length){alert("पहले प्रोडक्ट चुनें");return;}
+
+ if(!items.length){
+  alert("पहले प्रोडक्ट चुनें");
+  return;
+ }
+
  try{
+
   await db.collection("orders").add({
    userId:currentUser.uid,
    email:currentUser.email,
-   items,total,
+   items,
+   total,
    status:"New",
    createdAt:firebase.firestore.FieldValue.serverTimestamp()
   });
-  selected={};
-  showCart();
-  alert("आपका ऑर्डर सफलतापूर्वक भेज दिया गया!");
-  await loadMyOrders();
-  if(isAdmin)await loadAdmin();
- }catch(e){alert("ऑर्डर नहीं हुआ: "+e.message);}
-}
 
-async function loadMyOrders(){
- try{
-  const snap=await db.collection("orders")
-   .where("userId","==",currentUser.uid).get();
-  let html="";
-  snap.forEach(d=>{
-   const o=d.data();
-   html+=`<div class="product">ऑर्डर: ${d.id}<br>
-   कुल: ₹${Number(o.total)}<br>स्थिति: ${escapeHTML(o.status)}</div>`;
-  });
-  document.getElementById("myOrders").innerHTML=html||"अभी कोई ऑर्डर नहीं है।";
+  selected = {};
+  showCart();
+
+  alert("आपका ऑर्डर सफलतापूर्वक भेज दिया गया!");
+
+  await loadMyOrders();
+
+  if(isAdmin) await loadAdmin();
+
  }catch(e){
-  document.getElementById("myOrders").innerText=e.message;
+  alert("ऑर्डर नहीं हुआ: " + e.message);
  }
 }
 
-async function loadAdmin(){
+// ग्राहक के ऑर्डर
+async function loadMyOrders(){
+
  try{
-  const [orders,customers]=await Promise.all([
+
+  const snap = await db.collection("orders")
+   .where("userId","==",currentUser.uid).get();
+
+  let html = "";
+
+  snap.forEach(d=>{
+
+   const o = d.data();
+
+   html += `<div class="product">
+   ऑर्डर: ${d.id}<br>
+   कुल: ₹${Number(o.total)}<br>
+   स्थिति: ${escapeHTML(o.status)}
+   </div>`;
+
+  });
+
+  document.getElementById("myOrders").innerHTML =
+   html || "अभी कोई ऑर्डर नहीं है।";
+
+ }catch(e){
+  document.getElementById("myOrders").innerText = e.message;
+ }
+}
+
+// Admin का डेटा
+async function loadAdmin(){
+
+ try{
+
+  const [orders,customers] = await Promise.all([
    db.collection("orders").get(),
    db.collection("customers").get()
   ]);
-  let oh="",ch="";
+
+  let oh = "";
+  let ch = "";
+
   orders.forEach(d=>{
-   const o=d.data();
-   oh+=`<div class="product">
+
+   const o = d.data();
+
+   oh += `<div class="product">
    <b>Order:</b> ${d.id}<br>
    ग्राहक: ${escapeHTML(o.email)}<br>
    कुल: ₹${Number(o.total)}<br>
@@ -310,41 +599,80 @@ async function loadAdmin(){
    <button onclick="changeStatus('${d.id}','Processing')">Processing</button>
    <button onclick="changeStatus('${d.id}','Delivered')">Delivered</button>
    </div>`;
+
   });
+
   customers.forEach(d=>{
-   const c=d.data();
-   ch+=`<div class="product">${escapeHTML(c.name)}<br>
+
+   const c = d.data();
+
+   ch += `<div class="product">
+   ${escapeHTML(c.name)}<br>
    मोबाइल: ${escapeHTML(c.phone)}<br>
    पता: ${escapeHTML(c.address)}<br>
-   Email: ${escapeHTML(c.email)}</div>`;
+   Email: ${escapeHTML(c.email)}
+   </div>`;
+
   });
-  document.getElementById("allOrders").innerHTML=oh||"अभी ऑर्डर नहीं हैं";
-  document.getElementById("customers").innerHTML=ch||"अभी ग्राहक नहीं हैं";
- }catch(e){alert("Admin data: "+e.message);}
+
+  document.getElementById("allOrders").innerHTML =
+   oh || "अभी ऑर्डर नहीं हैं";
+
+  document.getElementById("customers").innerHTML =
+   ch || "अभी ग्राहक नहीं हैं";
+
+ }catch(e){
+  alert("Admin data: " + e.message);
+ }
 }
 
+// Order Status बदलना
 async function changeStatus(id,status){
+
  try{
+
   await db.collection("orders").doc(id).update({status});
   await loadAdmin();
- }catch(e){alert(e.message);}
+
+ }catch(e){
+  alert(e.message);
+ }
 }
 
+// नया Product जोड़ना
 async function addProduct(){
- const name=document.getElementById("newProduct").value.trim();
- const price=Number(document.getElementById("newPrice").value);
- const stock=Number(document.getElementById("newStock").value);
- if(!name||price<=0||stock<0){alert("सही जानकारी भरें");return;}
+
+ const name = document.getElementById("newProduct").value.trim();
+ const price = Number(document.getElementById("newPrice").value);
+ const stock = Number(document.getElementById("newStock").value);
+
+ if(!name || price<=0 || stock<0){
+  alert("सही जानकारी भरें");
+  return;
+ }
+
  try{
-  await db.collection("products").add({name,price,stock});
-  document.getElementById("newProduct").value="";
-  document.getElementById("newPrice").value="";
-  document.getElementById("newStock").value="";
+
+  await db.collection("products").add({
+   name,
+   price,
+   stock
+  });
+
+  document.getElementById("newProduct").value = "";
+  document.getElementById("newPrice").value = "";
+  document.getElementById("newStock").value = "";
+
   await loadProducts();
+
   alert("प्रोडक्ट जोड़ दिया गया");
- }catch(e){alert(e.message);}
+
+ }catch(e){
+  alert(e.message);
+ }
 }
 </script>
 </body>
 </html>
+
 
