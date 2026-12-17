@@ -395,6 +395,7 @@ async function seedProducts(){
 }
 
 // Products दिखाना
+
 async function loadProducts(){
 
  try{
@@ -412,13 +413,36 @@ async function loadProducts(){
 
   productList.forEach(p=>{
 
+   let adminStock = "";
+
+   if(isAdmin){
+    adminStock = `
+     <input type="number" min="0"
+      value="${Number(p.stock||0)}"
+      id="stock_${p.id}"
+      placeholder="नया स्टॉक">
+
+     <button onclick="updateStock('${p.id}')">
+      स्टॉक अपडेट करें
+     </button>
+    `;
+   }
+
    box.innerHTML += `
-   <div class="product">
-    <b>${escapeHTML(p.name)}</b> - ₹${Number(p.price)}
-    <small> | स्टॉक: ${Number(p.stock||0)}</small>
-    <input type="number" min="1" value="1" id="qty_${p.id}">
-    <button onclick="addCart('${p.id}')">कार्ट में डालें</button>
-   </div>`;
+    <div class="product">
+     <b>${escapeHTML(p.name)}</b> - ₹${Number(p.price)}
+     <small> | स्टॉक: ${Number(p.stock||0)}</small>
+
+     <input type="number" min="1" value="1"
+      id="qty_${p.id}">
+
+     <button onclick="addCart('${p.id}')">
+      कार्ट में डालें
+     </button>
+
+     ${adminStock}
+    </div>
+   `;
 
   });
 
@@ -431,6 +455,29 @@ async function loadProducts(){
  }
 }
 
+async function updateStock(id){
+
+ const input = document.getElementById("stock_"+id);
+ const stock = Number(input.value);
+
+ if(!Number.isInteger(stock) || stock<0){
+  alert("सही स्टॉक संख्या डालें।");
+  return;
+ }
+
+ try{
+
+  await db.collection("products").doc(id).update({
+   stock:stock
+  });
+
+  alert("स्टॉक सफलतापूर्वक अपडेट हो गया!");
+  await loadProducts();
+
+ }catch(e){
+  alert("स्टॉक अपडेट नहीं हुआ: "+e.message);
+ }
+}
 // HTML सुरक्षा
 function escapeHTML(s){
 
